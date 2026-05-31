@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
+import { DailyLogModal } from '../components/daily-log/DailyLogModal'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -100,6 +101,7 @@ function Home() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
+  const [refreshKey, setRefreshKey] = useState(0)
 
   useEffect(() => {
     if (!user) return
@@ -227,7 +229,7 @@ function Home() {
     return () => {
       cancelled = true
     }
-  }, [user])
+  }, [user, refreshKey])
 
   const today = useMemo(() => todayISO(), [])
   const dateLabel = useMemo(() => formatDateLong(new Date()), [])
@@ -248,6 +250,8 @@ function Home() {
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[65fr_35fr]">
       <div className="space-y-6">
+        {projects.length === 0 && <OnboardingBanner firstName={firstName} />}
+
         <header>
           <h1 className="text-[28px] font-extrabold tracking-tight text-text">
             Bonjour, {firstName}
@@ -282,7 +286,12 @@ function Home() {
         <ActivityPlaceholder />
       </aside>
 
-      {modalOpen && <DailyLogModalPlaceholder onClose={() => setModalOpen(false)} />}
+      {modalOpen && (
+        <DailyLogModal
+          onClose={() => setModalOpen(false)}
+          onSuccess={() => setRefreshKey((k) => k + 1)}
+        />
+      )}
     </div>
   )
 }
@@ -295,6 +304,41 @@ type StatusLineProps = {
   lateCount: number
   onTrackCount: number
   hasLoggedToday: boolean
+}
+
+function OnboardingBanner({ firstName }: { firstName: string }) {
+  return (
+    <div
+      role="status"
+      className="flex items-start gap-3 rounded-[14px] border border-[#D9770633] bg-[#FAEEDA] px-4 py-3"
+    >
+      <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-warning text-white">
+        <InfoIcon />
+      </span>
+      <div className="text-[13px] leading-relaxed text-text">
+        <span className="font-semibold">Bienvenue sur Toftal OPS{firstName ? `, ${firstName}` : ''} 👋</span>
+        <span className="block text-text-secondary">
+          Tu es bien inscrit. L'Ops Manager va t'assigner à un projet très prochainement.
+        </span>
+      </div>
+    </div>
+  )
+}
+
+function InfoIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-3"
+    >
+      <path d="M12 8h.01M11 12h1v4h1" />
+    </svg>
+  )
 }
 
 function StatusLine({ lateCount, onTrackCount, hasLoggedToday }: StatusLineProps) {
@@ -575,36 +619,6 @@ function ActivityPlaceholder() {
     <div className="rounded-[14px] border border-border bg-surface p-5 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
       <h3 className="text-[13px] font-semibold text-text">Activité récente</h3>
       <p className="mt-2 text-[12px] text-text-muted">Rien à signaler.</p>
-    </div>
-  )
-}
-
-function DailyLogModalPlaceholder({ onClose }: { onClose: () => void }) {
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-md rounded-[14px] border border-border bg-surface p-6 shadow-lg"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 className="text-[18px] font-extrabold text-text">Modal Daily log</h2>
-        <p className="mt-2 text-[13px] text-text-secondary">
-          Le flux 3 étapes arrive à l'étape 2.3. Ce placeholder confirme que le CTA est câblé.
-        </p>
-        <div className="mt-5 flex justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-[10px] bg-accent px-4 py-2 text-[13px] font-semibold text-white hover:opacity-90"
-          >
-            Fermer
-          </button>
-        </div>
-      </div>
     </div>
   )
 }
